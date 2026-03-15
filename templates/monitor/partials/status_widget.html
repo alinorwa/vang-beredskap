@@ -1,0 +1,265 @@
+<!-- 1. شريط التحذير الذكي -->
+{% if status.alert_level != 'grønn' %}
+<div class="mb-6 p-4 rounded-lg border-l-4 shadow-md transition-all duration-500
+    {% if status.alert_level == 'rød' %} bg-red-100 border-red-600 text-red-900 animate-pulse
+    {% elif status.alert_level == 'oransje' %} bg-orange-100 border-orange-500 text-orange-900
+    {% else %} bg-yellow-100 border-yellow-500 text-yellow-900 {% endif %}">
+    <div class="flex items-center">
+        <span class="text-3xl mr-4">⚠️</span>
+        <div>
+            <h4 class="text-lg font-bold">NVE Varsel: Fjellbevegelse overstiger normalnivå!</h4>
+            <p class="font-mono mt-1 text-xl font-extrabold">{{ impact_text }}</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+<!-- 🌟 لافتة انهيار البنية التحتية (تظهر فقط في الخطر الأحمر) -->
+{% if status.alert_level == 'rød' %}
+<div class="mb-6 p-4 rounded-lg shadow-2xl bg-slate-900 border-2 border-yellow-500 text-yellow-400 animate-pulse flex items-center">
+    <span class="text-4xl mr-4">🚧</span>
+    <div>
+        <h4 class="text-lg font-black uppercase tracking-widest text-red-500">Kaskadeeffekt: E16 er kuttet!</h4>
+        <p class="mt-1 text-sm text-slate-300">Ambulanser fra Fagernes (Øst) kan <b>IKKE</b> nå Vestre Vang. Omdiriger lokale frivillige i <span class="bg-purple-600 text-white px-2 py-0.5 rounded text-xs font-bold mx-1">Sone Vest</span> umiddelbart!</p>
+    </div>
+</div>
+{% endif %}
+
+
+<!-- 🌟 شريط السجل الحي (Beredskapslogg Ticker) -->
+<div class="bg-slate-900 rounded-lg p-3 mb-6 shadow-inner border border-slate-700 flex flex-col md:flex-row items-center justify-between">
+    <div class="flex items-center w-full overflow-hidden">
+        <span class="text-xs font-black bg-blue-600 text-white px-2 py-1 rounded uppercase tracking-wider mr-4 whitespace-nowrap">
+            🔴 Live Logg
+        </span>
+        <div class="text-sm text-slate-300 font-mono truncate w-full animate-pulse">
+            {% if recent_logs %}
+                {{ recent_logs.0.timestamp|time:"H:i:s" }} - {{ recent_logs.0.description }}
+            {% else %}
+                Systemet overvåker normalt. Ingen nylige hendelser.
+            {% endif %}
+        </div>
+    </div>
+    <a href="{% url 'monitor:official_report' %}" target="_blank" class="mt-2 md:mt-0 ml-4 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-1 px-3 rounded flex-shrink-0 transition-colors">
+        📄 Generer Offisiell PDF Rapport
+    </a>
+</div>
+
+
+<!-- 2. الصف العلوي (التحليلات والمباني) مقسم إلى 4 أعمدة -->
+<div class="grid grid-cols-1 xl:grid-cols-4 gap-6 mb-6">
+    
+    <!-- كارت حالة الجبل (يأخذ عمود 1 من 4) -->
+    <div class="col-span-1 border-l-8 p-6 rounded-lg shadow-sm transition-colors duration-500
+        {% if status.alert_level == 'grønn' %} border-green-500 bg-green-100
+        {% elif status.alert_level == 'gul' %} border-yellow-500 bg-yellow-100
+        {% elif status.alert_level == 'oransje' %} border-orange-500 bg-orange-100
+        {% else %} border-red-600 bg-red-100 {% endif %}">
+        
+        <h3 class="text-sm font-bold uppercase tracking-wide text-slate-600 mb-2">🏔️ Fjellstatus</h3>
+        <p class="text-3xl font-extrabold mb-2 transition-colors duration-500
+            {% if status.alert_level == 'grønn' %} text-green-800
+            {% elif status.alert_level == 'gul' %} text-yellow-800
+            {% elif status.alert_level == 'oransje' %} text-orange-800
+            {% else %} text-red-900 {% endif %}">
+            {{ status.get_alert_level_display }}
+        </p>
+        
+        <div class="mt-4 flex items-center justify-between border-t border-slate-200/50 pt-4">
+            <span class="text-slate-600 font-medium">Bevegelse:</span>
+            <span class="text-xl font-bold">
+                {{ status.movement_speed_cm }} <span class="text-xs font-normal">cm/døgn</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- كارت حالة الطقس (يأخذ عمود 1 من 4) -->
+    <div class="col-span-1 border-l-8 border-blue-500 bg-blue-50 p-6 rounded-lg shadow-sm">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-slate-600 mb-2">🌦️ Yr.no Lokalt Vær</h3>
+        
+        <div class="flex items-center mt-2">
+            <span class="text-4xl font-black text-blue-900">{{ weather.temperature }}°C</span>
+        </div>
+        
+        <div class="mt-4 border-t border-blue-200 pt-4">
+            <p class="text-sm text-slate-700 font-medium">Forhold: <span class="capitalize">{{ weather.condition_code }}</span></p>
+            {% if weather.delay_factor > 1.0 %}
+                <p class="text-xs font-bold text-red-600 mt-2 bg-red-100 p-2 rounded">
+                    ⚠️ Evakuering forsinket (x{{ weather.delay_factor }})
+                </p>
+            {% else %}
+                <p class="text-xs font-bold text-green-600 mt-2 bg-green-100 p-2 rounded">
+                    ✅ Normale kjøreforhold
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- كارت المباني (يأخذ عمودين 2 من 4) -->
+    <div class="col-span-1 xl:col-span-2 bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-slate-800">Kritiske Bygninger (Sanntidsanalyse)</h3>
+            {% if status.alert_level == 'rød' %}
+                <div class="flex space-x-3">
+                    <!-- زر الذكاء الاصطناعي (الجار الرقمي) -->
+                    <button hx-post="{% url 'monitor:digital_neighbor' %}" hx-target="body" hx-swap="beforeend" class="bg-blue-800 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow-lg transition-all flex items-center border border-blue-400">
+                        <span class="mr-2">🤖</span> AI Digital Nabo
+                    </button>
+                    
+                    <!-- زر الإنذار العام القديم -->
+                    <button id="sms-btn" hx-post="{% url 'monitor:send_sms_alert' %}" hx-target="body" hx-swap="beforeend" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded shadow-lg animate-pulse transition-all">
+                        🚨 UTLØS NØDVARSEL
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- شريط تقدم الإخلاء -->
+        <div class="mb-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <div class="flex justify-between text-sm font-bold text-slate-700 mb-2">
+                <span>Evakueringsstatus:</span>
+                <span class="{% if evac_progress_percent == 100 %}text-green-600{% else %}text-blue-600{% endif %}">
+                    {{ evacuated_population }} av {{ total_population }} personer i sikkerhet ({% if evac_progress_percent %}{{ evac_progress_percent }}{% else %}0{% endif %}%)
+                </span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden">
+                <div class="h-4 rounded-full transition-all duration-1000 {% if evac_progress_percent == 100 %}bg-green-500{% else %}bg-blue-500 animate-pulse{% endif %}" 
+                     style="width: {% if evac_progress_percent %}{{ evac_progress_percent }}{% else %}0{% endif %}%">
+                </div>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b-2 border-slate-100 bg-slate-50">
+                        <th class="py-2 px-3 text-sm font-semibold text-slate-600">Bygning</th>
+                        <th class="py-2 px-3 text-sm font-semibold text-slate-600 text-center">Pers.</th>
+                        <th class="py-2 px-3 text-sm font-semibold text-slate-600">Tid (Justert)</th>
+                        <th class="py-2 px-3 text-sm font-semibold text-slate-600">Margin</th>
+                        <th class="py-2 px-3 text-sm font-semibold text-slate-600">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for building in buildings %}
+                    <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors {% if building.is_evacuated %}opacity-50 bg-green-50{% endif %}">
+                        <td class="py-3 px-3 font-medium text-slate-800 text-sm">
+                            {% if building.is_evacuated %} <del>{{ building.name }}</del> {% else %} {{ building.name }} {% endif %}
+                            {% if building.needs_special_care %}<span title="Krever Ambulanse">🚑</span>{% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-center font-bold text-slate-600 text-sm">{{ building.population }}</td>
+                        <td class="py-3 px-3 text-sm font-mono">
+                            {% if building.is_evacuated %}
+                                <span class="text-green-600 font-bold">Trygg</span>
+                            {% else %}
+                                {% if weather.delay_factor > 1.0 %}
+                                    <del class="text-slate-400 text-xs">{{ building.evacuation_time_mins }}m</del><br>
+                                    <span class="text-red-600 font-bold">{{ building.adjusted_evacuation_time }}m ⚠️</span>
+                                {% else %}
+                                    <span class="text-slate-700">{{ building.evacuation_time_mins }} min</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-sm font-mono font-bold">
+                            {% if building.is_evacuated %} - {% else %}
+                                <span class="{% if building.margin_mins < 60 %}text-red-600{% else %}text-green-600{% endif %}">
+                                    {% if building.margin_mins > 10000 %} > 24t {% else %} {{ building.margin_mins }}m {% endif %}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3">
+                            {% if building.is_evacuated %}
+                                <span class="bg-green-200 text-green-800 px-2 py-1 rounded-full text-xs font-black">✅ EVAKUERT</span>
+                            {% else %}
+                                <span class="px-2 py-1 rounded-full text-xs {{ building.status_color }}">{{ building.evacuation_status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 3. الصف السفلي: أسطول المتطوعين (يأخذ العرض بالكامل) -->
+<div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+    <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-slate-800">🚜 Dugnad-flåten (Frivillige Ressurser)</h3>
+        
+        <div class="flex space-x-3 text-sm font-bold">
+            <span class="bg-slate-100 text-slate-700 px-3 py-1 rounded-full border border-slate-300">Totalt: {{ volunteers_stats.total }}</span>
+            <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full border border-yellow-300">⏳ Venter: {{ volunteers_stats.venter }}</span>
+            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full border border-green-300">🟢 Klar: {{ volunteers_stats.klar }}</span>
+            <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full border border-red-300">🔴 Opptatt: {{ volunteers_stats.opptatt }}</span>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b-2 border-slate-100 bg-slate-50">
+                    <th class="py-2 px-3 text-sm font-semibold text-slate-600">Frivillig (Navn)</th>
+                    <th class="py-2 px-3 text-sm font-semibold text-slate-600">Telefon</th>
+                    <th class="py-2 px-3 text-sm font-semibold text-slate-600">Kjøretøy</th>
+                    <th class="py-2 px-3 text-sm font-semibold text-slate-600">Gjeldende Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in volunteers %}
+                <tr class="border-b border-slate-50 hover:bg-slate-50">
+                    <td class="py-3 px-3 font-medium text-slate-800">
+                        {{ v.name }}
+                        <!-- 🌟 تاج المنطقة الجغرافية للمتطوع -->
+                        <span class="ml-2 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider 
+                            {% if v.zone == 'Vest' %} bg-purple-100 text-purple-800 border border-purple-300
+                            {% else %} bg-indigo-100 text-indigo-800 border border-indigo-300 {% endif %}">
+                            📍 Sone {{ v.zone }}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 text-slate-600 font-mono text-sm">{{ v.phone }}</td>
+                    <td class="py-3 px-3 text-slate-700 font-medium">{{ v.get_vehicle_type_display }}</td>
+                    <td class="py-3 px-3">
+                        {% if v.status == 'klar' %}
+                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold animate-pulse">🟢 Klar til innsats</span>
+                        {% elif v.status == 'opptatt' %}
+                            <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-bold">🔴 Ikke tilgjengelig</span>
+                        {% else %}
+                            <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-bold">⏳ Venter på svar</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="py-4 text-center text-slate-500 italic">Ingen frivillige registrert ennå.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 4. سكريبت تحديث الخريطة والصافرة (آمن 100% بدون أخطاء Syntax) -->
+{{ volunteers_map_data|json_script:"live-volunteers-data" }}
+{{ buildings_map_data|json_script:"live-buildings-data" }}
+
+<script>
+    try {
+        // قراءة البيانات بأمان تام fra Django
+        var liveVolunteers = JSON.parse(document.getElementById('live-volunteers-data').textContent);
+        var liveBuildings = JSON.parse(document.getElementById('live-buildings-data').textContent);
+
+        // 🌟 تحديث الخريطة (مع تمرير حالة الجبل لرسم حاجز الطريق E16)
+        if (typeof window.updateMapColors === 'function') {
+            window.updateMapColors(liveVolunteers, liveBuildings, "{{ status.alert_level }}");
+        }
+
+        // 🚨 تشغيل الصافرة hvis nødvendig
+        if (typeof window.checkSiren === 'function') {
+            window.checkSiren("{{ status.alert_level }}");
+        }
+    } catch (e) {
+        console.error("Oppdateringsfeil (HTMX Script Error):", e);
+    }
+</script>

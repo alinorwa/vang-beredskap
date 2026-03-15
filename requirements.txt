@@ -1,0 +1,9 @@
+Django>=6.0,<6.1
+psycopg[binary]
+django-htmx
+uvicorn
+python-dotenv
+whitenoise
+celery
+redis
+httpx

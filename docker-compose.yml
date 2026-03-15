@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgis/postgis:15-3.4
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    ports:
+      - "5436:5432" # منفذ مخصص لتجنب التعارض
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379" # 🔴 التعديل هنا: المنفذ الخارجي 6380 (لن يتعارض مع مشروعك الآخر)
+
+  web:
+    build: .
+    command: uvicorn vang_project.asgi:application --host 0.0.0.0 --port 8060 --reload
+    volumes:
+      - .:/app  
+    ports:
+      - "8060:8060"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis # جعل الموقع يعتمد على تشغيل Redis أولاً
+
+  celery_worker:
+    build: .
+    command: celery -A vang_project worker -l info
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
+  celery_beat:
+    build: .
+    command: celery -A vang_project beat -l info
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  postgres_data:

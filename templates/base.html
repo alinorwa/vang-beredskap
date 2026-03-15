@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vang Beredskap - Skutshorn</title>
+    <!-- تضمين Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تضمين HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+     <!-- أضف هذين السطرين لمكتبة الخرائط Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-slate-100 font-sans antialiased text-slate-800">
+    <!-- شريط التنقل العلوي -->
+    <nav class="bg-slate-900 text-white p-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-wider">🏔️ Vang Beredskap</h1>
+            <span class="text-sm bg-slate-800 px-3 py-1 rounded-full">Sikkerhet først</span>
+        </div>
+    </nav>
+
+    <!-- محتوى الصفحة -->
+    <main class="container mx-auto mt-8 p-4">
+        {% block content %}{% endblock %}
+    </main>
+
+
+    <footer>
+        <div >
+           <h1 class="font-semibold "> Design by Ali</h1>
+      
+        </div>
+    </footer>
+
+    <!-- تهيئة HTMX مع أمان Django CSRF -->
+    <script>
+        document.body.addEventListener('htmx:configRequest', (event) => {
+            event.detail.headers['X-CSRFToken'] = '{{ csrf_token }}';
+        });
+    </script>
+</body>
+</html>
