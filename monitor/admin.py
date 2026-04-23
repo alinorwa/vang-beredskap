@@ -1,15 +1,18 @@
+# app/monitor/admin.py
 from django.contrib import admin
-from .models import MountainStatus , WeatherStatus
+from .models import MountainStatus
+from .tasks import process_volunteer_alerts
 
 @admin.register(MountainStatus)
 class MountainStatusAdmin(admin.ModelAdmin):
-    # إظهار زر المحاكاة في القائمة الرئيسية
-    list_display = ('alert_level', 'movement_speed_cm', 'auto_simulation_active', 'last_updated')
-    # السماح بتغيير الزر مباشرة من القائمة الخارجية بدون الدخول للتفاصيل!
-    list_editable = ('auto_simulation_active',)
+    # 🌟 تم تنظيف القائمة وإزالة الأزرار
+    list_display = ('alert_level', 'movement_speed_cm', 'last_updated')
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        # تشغيل التنبيهات فوراً عند التعديل اليدوي
+        try:
+            process_volunteer_alerts.delay(obj.alert_level)
+        except AttributeError:
+            process_volunteer_alerts(obj.alert_level)
 
-
-@admin.register(WeatherStatus)
-class WeatherStatusAdmin(admin.ModelAdmin):
-    list_display = ('temperature', 'condition_code', 'delay_factor', 'last_updated')    

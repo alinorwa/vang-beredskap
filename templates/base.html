@@ -1,16 +1,36 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="nb">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <!-- 🌟 إجبار المتصفح على إرسال مصدر الطلب لمنع حظر الخرائط -->
+    <meta name="referrer" content="no-referrer-when-downgrade">
     <title>Vang Beredskap - Skutshorn</title>
-    <!-- تضمين Tailwind CSS -->
+    <!-- 🌟 إعدادات الـ PWA -->
+    <link rel="manifest" href="{% url 'manifest' %}">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1055/1055053.png">
+
+    <!-- 🌟 تسجيل عامل الخدمة (Service Worker) -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register("{% url 'sw' %}")
+                    .then(reg => console.log('ServiceWorker registrert ✅', reg.scope))
+                    .catch(err => console.log('ServiceWorker feilet ❌', err));
+            });
+        }
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- تضمين HTMX -->
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-     <!-- أضف هذين السطرين لمكتبة الخرائط Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- 🌟 ملفاتنا المنظمة والاحترافية -->
+    <script src="{% static 'js/main.js' %}" defer></script>
+    <script src="{% static 'js/siren_logic.js' %}" defer></script>
+    <script src="{% static 'js/map_logic.js' %}" defer></script>
 </head>
 <body class="bg-slate-100 font-sans antialiased text-slate-800">
     <!-- شريط التنقل العلوي -->
@@ -34,11 +54,5 @@
         </div>
     </footer>
 
-    <!-- تهيئة HTMX مع أمان Django CSRF -->
-    <script>
-        document.body.addEventListener('htmx:configRequest', (event) => {
-            event.detail.headers['X-CSRFToken'] = '{{ csrf_token }}';
-        });
-    </script>
 </body>
 </html>

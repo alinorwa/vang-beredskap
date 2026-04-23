@@ -1,0 +1,22 @@
+{
+    "name": "Vang Beredskap - Skutshorn",
+    "short_name": "Vang Beredskap",
+    "description": "Offisielt krisehåndteringssystem for Vang Kommune",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0f172a",
+    "theme_color": "#0f172a",
+    "orientation": "portrait",
+    "icons":[
+        {
+            "src": "https://cdn-icons-png.flaticon.com/512/1055/1055053.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "https://cdn-icons-png.flaticon.com/512/1055/1055053.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

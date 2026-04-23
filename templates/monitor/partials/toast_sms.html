@@ -1,0 +1,11 @@
+<div id="sms-toast" class="fixed top-10 left-1/2 transform -translate-x-1/2 bg-green-100 border-l-4 border-green-500 text-green-800 p-5 rounded-lg shadow-2xl z-50 flex flex-col items-center animate-bounce">
+    <div class="flex items-center">
+        <span class="text-4xl mr-4">✅</span>
+        <div>
+            <h4 class="font-extrabold text-lg">Varsling 24: Vellykket!</h4>
+            <p class="mt-1">Nødvarsel sendt til <b>{{ total_people }}</b> innbyggere.</p>
+            <p class="text-xs text-green-700 mt-1">Sjekk mobilen din (Telegram) for demo-melding!</p>
+        </div>
+    </div>
+    <script>setTimeout(() => document.getElementById('sms-toast').remove(), 10000);</script>
+</div>

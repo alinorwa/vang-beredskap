@@ -18,5 +18,6 @@ urlpatterns =[
     path('safe/<uuid:token>/confirm/', views.citizen_confirm_safe, name='citizen_confirm'),
      # 🌟 رابط الذكاء الاصطناعي للجار الرقمي
     path('ai-nabo/', views.trigger_digital_neighbor, name='digital_neighbor'),
+    path('reset-system/', views.reset_system_view, name='reset_system'),
     
 ]

@@ -28,6 +28,7 @@
 
 
 <!-- 🌟 شريط السجل الحي (Beredskapslogg Ticker) -->
+<!-- 🌟 شريط السجل الحي (Beredskapslogg Ticker) -->
 <div class="bg-slate-900 rounded-lg p-3 mb-6 shadow-inner border border-slate-700 flex flex-col md:flex-row items-center justify-between">
     <div class="flex items-center w-full overflow-hidden">
         <span class="text-xs font-black bg-blue-600 text-white px-2 py-1 rounded uppercase tracking-wider mr-4 whitespace-nowrap">
@@ -41,9 +42,21 @@
             {% endif %}
         </div>
     </div>
-    <a href="{% url 'monitor:official_report' %}" target="_blank" class="mt-2 md:mt-0 ml-4 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-1 px-3 rounded flex-shrink-0 transition-colors">
-        📄 Generer Offisiell PDF Rapport
-    </a>
+    
+    <!-- 🌟 الأزرار الإدارية (تقرير PDF + زر التصفير) -->
+    <div class="mt-2 md:mt-0 ml-4 flex space-x-2 flex-shrink-0">
+        <!-- زر التقرير -->
+        <a href="{% url 'monitor:official_report' %}" target="_blank" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-2 px-3 rounded transition-colors flex items-center">
+            📄 PDF Rapport
+        </a>
+        
+        <!-- زر التصفير السحري -->
+        <button hx-post="{% url 'monitor:reset_system' %}" 
+                hx-confirm="Er du sikker på at du vil slette loggen og nullstille systemet for en ny øvelse?"
+                class="bg-red-800 hover:bg-red-700 text-white text-xs font-bold py-2 px-3 rounded transition-colors flex items-center shadow-lg border border-red-500">
+            🔄 Nullstill System
+        </button>
+    </div>
 </div>
 
 
@@ -102,8 +115,12 @@
             <h3 class="text-lg font-bold text-slate-800">Kritiske Bygninger (Sanntidsanalyse)</h3>
             {% if status.alert_level == 'rød' %}
                 <div class="flex space-x-3">
-                    <!-- زر الذكاء الاصطناعي (الجار الرقمي) -->
-                    <button hx-post="{% url 'monitor:digital_neighbor' %}" hx-target="body" hx-swap="beforeend" class="bg-blue-800 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow-lg transition-all flex items-center border border-blue-400">
+                  <!-- 🌟 زر الذكاء الاصطناعي (الجار الرقمي) بعد التعديل الأمني -->
+                    <button hx-post="{% url 'monitor:digital_neighbor' %}" 
+                            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' 
+                            hx-target="body" 
+                            hx-swap="beforeend" 
+                            class="bg-blue-800 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow-lg transition-all flex items-center border border-blue-400">
                         <span class="mr-2">🤖</span> AI Digital Nabo
                     </button>
                     
@@ -186,7 +203,7 @@
 <!-- 3. الصف السفلي: أسطول المتطوعين (يأخذ العرض بالكامل) -->
 <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
     <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-bold text-slate-800">🚜 Dugnad-flåten (Frivillige Ressurser)</h3>
+        <h3 class="text-lg font-bold text-slate-800">🚜 Frivillige Ressurser</h3>
         
         <div class="flex space-x-3 text-sm font-bold">
             <span class="bg-slate-100 text-slate-700 px-3 py-1 rounded-full border border-slate-300">Totalt: {{ volunteers_stats.total }}</span>
@@ -240,22 +257,22 @@
     </div>
 </div>
 
-<!-- 4. سكريبت تحديث الخريطة والصافرة (آمن 100% بدون أخطاء Syntax) -->
+<!-- 4. سكريبت تحديث الخريطة والصافرة (الطريقة الاحترافية والآمنة لـ Django) -->
 {{ volunteers_map_data|json_script:"live-volunteers-data" }}
 {{ buildings_map_data|json_script:"live-buildings-data" }}
 
 <script>
     try {
-        // قراءة البيانات بأمان تام fra Django
+        // قراءة البيانات بأمان تام بدون أخطاء في محرر الأكواد
         var liveVolunteers = JSON.parse(document.getElementById('live-volunteers-data').textContent);
         var liveBuildings = JSON.parse(document.getElementById('live-buildings-data').textContent);
 
-        // 🌟 تحديث الخريطة (مع تمرير حالة الجبل لرسم حاجز الطريق E16)
+        // إرسال البيانات لتحديث الخريطة (وتغيير النقطة للأخضر)
         if (typeof window.updateMapColors === 'function') {
             window.updateMapColors(liveVolunteers, liveBuildings, "{{ status.alert_level }}");
         }
 
-        // 🚨 تشغيل الصافرة hvis nødvendig
+        // تشغيل أو إيقاف الصافرة
         if (typeof window.checkSiren === 'function') {
             window.checkSiren("{{ status.alert_level }}");
         }

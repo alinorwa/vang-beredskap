@@ -40,9 +40,14 @@
         {% endif %}
     </div>
 
+  <!-- 🌟 1. هذا السطر السحري يولد رمز الحماية من Django مخفياً في الصفحة -->
+    {% csrf_token %}
+
+    <!-- 🌟 2. هذا السكربت يأخذ الرمز المخفي ويعطيه لـ HTMX ليرسله مع كل ضغطة زر -->
     <script>
         document.body.addEventListener('htmx:configRequest', (event) => {
-            event.detail.headers['X-CSRFToken'] = '{{ csrf_token }}';
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            event.detail.headers['X-CSRFToken'] = csrfToken;
         });
     </script>
 </body>

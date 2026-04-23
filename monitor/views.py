@@ -2,9 +2,11 @@
 from django.shortcuts import render
 from django.http import HttpResponse
 from monitor.models import MountainStatus, WeatherStatus
-from core.models import Building, Volunteer , Beredskapslogg
+from core.models import Building, Volunteer , Beredskapslogg , RiskZone
+from .tasks import fetch_weather_from_yr, fetch_skutshorn_data_from_nve
 import os
 import httpx
+from .decorators import async_rate_limit 
 
 async def dashboard(request):
     status = await MountainStatus.objects.afirst()
@@ -69,13 +71,14 @@ async def dashboard(request):
             b.status_color = "text-yellow-700 bg-yellow-100"
 
         buildings_for_map.append({
-            'name': b.name,
-            'lat': b.location.y,
+           'id': f"b_{b.id}",  # 🌟 هذا هو المفتاح السحري المفقود الذي يربط المبنى بالخريطة!
+            'name': b.name, 
+            'lat': b.location.y, 
             'lon': b.location.x,
-            'pop': b.population,
-            'special': b.needs_special_care ,
-            'is_evacuated': False , # سنتركها False مؤقتاً حتى نعود لميزة "أنا آمن" لاحقاً
-             'zone': b.zone  # 🌟 نمرر المنطقة للخريطة
+            'pop': b.population, 
+            'special': b.needs_special_care,
+            'is_evacuated': b.is_evacuated, # 🌟 جعلناها تقرأ القيمة الحقيقية بدلاً من False
+            'zone': b.zone
         })
      # 🌟 تجهيز بيانات المتطوعين للخريطة
     volunteers_for_map =[]
@@ -93,6 +96,18 @@ async def dashboard(request):
         })    
     # 🌟 جلب أحدث 5 أحداث للسجل الحي
     recent_logs =[log async for log in Beredskapslogg.objects.all()[:5]]
+
+    # 🌟 سحب مناطق الخطر الحقيقية من قاعدة البيانات
+    risk_zones =[rz async for rz in RiskZone.objects.all()]
+    risk_zones_for_map =[]
+    for rz in risk_zones:
+        risk_zones_for_map.append({
+            'name': rz.name,
+            'level': rz.danger_level,
+            # السحر هنا: تحويل الشكل الهندسي إلى صيغة GeoJSON لتفهمها الخريطة
+            'geojson': rz.geom.geojson 
+        })
+
     context = {
         'status': status,
         'weather': weather, # 👈 أضفنا الطقس هنا لنرسله للواجهة
@@ -109,6 +124,7 @@ async def dashboard(request):
         'total_population': total_population,
         'evacuated_population': evacuated_population,
         'evac_progress_percent': evac_progress_percent,
+        'risk_zones_map_data': risk_zones_for_map
     }
     
     if request.htmx:
@@ -173,7 +189,10 @@ async def send_sms_alert(request):
         
         # 🌟 سحب أول مبنى (مثلاً المدرسة) لتجربة الرابط
         demo_building = await Building.objects.afirst()
-        demo_link = f"http://localhost:8060/safe/{demo_building.secure_token}/"
+
+        BASE_URL = "https://unexemptable-kamila-wriggly.ngrok-free.dev"
+        demo_link = f"{BASE_URL}/safe/{demo_building.secure_token}/"
+        # demo_link = f"http://localhost:8060/safe/{demo_building.secure_token}/"
         
         # 🌟 الفكرة العبقرية: إرسال الرسالة إلى تليجرام الخاص بك (المحاكاة الواقعية)
         # سنسحب رقمك (Chat ID) المسجل في جدول المتطوعين لاستخدامه هنا
@@ -231,6 +250,7 @@ async def send_async_telegram_alert(chat_id, message):
             print(f"Telegram Error: {e}")
 
 # 🌟 دوال شاشة المتطوع (موبايل)
+@async_rate_limit(calls=5, period=60)
 async def volunteer_mobile_view(request, token):
     """تفتح صفحة الموبايل للمتطوع ليرى التفاصيل والأزرار"""
     volunteer = await Volunteer.objects.aget(secure_token=token)
@@ -307,12 +327,15 @@ async def official_report_view(request):
     }
     return render(request, 'monitor/official_report.html', context)
 
-
+# 🛡️ حماية: مسموح بـ 5 فتحات للصفحة كل 60 ثانية للـ IP الواحد
+@async_rate_limit(calls=5, period=60)
 async def citizen_mobile_view(request, token):
     """واجهة الهاتف التي يراها المواطن عندما يفتح الرابط من الـ SMS"""
     building = await Building.objects.aget(secure_token=token)
     return render(request, 'monitor/mobile_safety.html', {'building': building})
 
+# 🛡️ حماية قصوى: مسموح بـ 3 ضغطات للزر فقط كل 60 ثانية! لمنع برامج النقر الآلي (Auto-clickers)
+@async_rate_limit(calls=3, period=60)
 async def citizen_confirm_safe(request, token):
     """تتلقى ضغطة الزر وتحدث قاعدة البيانات والسجل"""
     building = await Building.objects.aget(secure_token=token)
@@ -337,7 +360,7 @@ async def citizen_confirm_safe(request, token):
 
 
 
-# app/monitor/views.py (أضف هذا في نهاية الملف)
+
 
 async def trigger_digital_neighbor(request):
     """خوارزمية الذكاء الاصطناعي: ربط المتطوع الجاهز بأقرب مبنى في خطر"""
@@ -388,3 +411,49 @@ async def trigger_digital_neighbor(request):
         </div>
         """
         return HttpResponse(toast)
+    
+
+
+# داخل app/monitor/views.py
+
+async def reset_system_view(request):
+    """زر التصفير: مسح التقرير، إعادة المباني والمتطوعين والجبل للحالة الطبيعية"""
+    if request.method == "POST":
+        # 1. حذف السجلات (التقارير) بالكامل
+        await Beredskapslogg.objects.all().adelete()
+        
+        # 2. إعادة المباني
+        async for b in Building.objects.all():
+            b.is_evacuated = False
+            await b.asave()
+            
+        # 3. إعادة المتطوعين
+        async for v in Volunteer.objects.all():
+            v.status = 'venter'
+            await v.asave()
+            
+        # 4. إعادة الجبل للون الأخضر وتصفير مانع الإزعاج
+        status = await MountainStatus.objects.afirst()
+        if status:
+            status.alert_level = 'grønn'
+            status.last_sms_sent_level = 'grønn'
+            status.movement_speed_cm = 3.0
+            await status.asave()
+
+        # 5. تصفير الطقس إلى الحالة الطبيعية
+        weather = await WeatherStatus.objects.afirst()
+        if weather:
+            weather.delay_factor = 1.0 
+            weather.temperature = 0.0  
+            weather.condition_code = 'clearsky_day'
+            await weather.asave()
+
+        # 6. كتابة أول سطر في السجل الجديد
+        await Beredskapslogg.objects.acreate(
+            category='SYSTEM',
+            description="🔄 SYSTEM NULLSTILT: Gammel logg slettet. Systemet er nullstilt og klart for ny overvåking."
+        )
+        
+        response = HttpResponse()
+        response['HX-Refresh'] = 'true'
+        return response

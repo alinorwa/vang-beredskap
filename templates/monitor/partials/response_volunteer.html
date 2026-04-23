@@ -1,0 +1,15 @@
+{% if status == 'klar' %}
+<div class="bg-green-100 border-2 border-green-500 text-green-800 p-8 rounded-2xl text-center shadow-lg transform transition-all scale-105">
+    <div class="text-6xl mb-4">🚜✅</div>
+    <h2 class="text-2xl font-black mb-2">Tusen takk, {{ volunteer_name }}!</h2>
+    <p class="text-lg font-medium">Operasjonssentralen har nå bekreftet at du er klar.</p>
+    <p class="mt-4 text-sm text-green-700">Hold deg klar, vi kontakter deg straks med nøyaktig oppdrag.</p>
+</div>
+{% else %}
+<div class="bg-red-100 border-2 border-red-500 text-red-800 p-8 rounded-2xl text-center shadow-lg transform transition-all scale-105">
+    <div class="text-6xl mb-4">❌</div>
+    <h2 class="text-2xl font-black mb-2">Mottatt, {{ volunteer_name }}</h2>
+    <p class="text-lg font-medium">Vi har registrert at du ikke er tilgjengelig.</p>
+    <p class="mt-4 text-sm text-red-700">Takk for at du ga beskjed raskt, slik at vi kan finne andre.</p>
+</div>
+{% endif %}

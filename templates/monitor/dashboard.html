@@ -1,6 +1,55 @@
 {% extends 'base.html' %}
 
 {% block content %}
+
+<!-- 🌟 شاشة تفعيل النظام (لفتح قفل الصوت الإجباري في المتصفحات) -->
+<div id="audio-unlock-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-95 z-[100] flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-10 rounded-3xl text-center max-w-lg shadow-[0_0_50px_rgba(0,0,0,0.5)] border-4 border-blue-500 transform transition-all">
+        <span class="text-7xl mb-6 block animate-pulse">🎧</span>
+        <h2 class="text-3xl font-black text-slate-800 mb-3 uppercase tracking-wider">Aktiver Lydvarsling</h2>
+        <p class="text-slate-600 mb-8 font-medium text-lg">For at tyfon-alarmen skal kunne lyde automatisk ved krise, krever nettleseren din godkjenning.</p>
+        
+        <button onclick="unlockAudioSystem()" class="bg-blue-600 hover:bg-blue-700 text-white font-black py-5 px-10 rounded-full w-full text-xl shadow-[0_10px_20px_rgba(37,99,235,0.4)] transition-all transform hover:scale-105 flex items-center justify-center">
+            <span class="mr-3 text-2xl">✅</span> START OVERVÅKING NÅ
+        </button>
+    </div>
+</div>
+
+<script>
+    // دالة فتح قفل الصوت في المتصفح
+    function unlockAudioSystem() {
+        // إنشاء سياق الصوت إذا لم يكن موجوداً
+        if (typeof audioCtx === 'undefined' || !audioCtx) {
+            window.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        // إجبار المتصفح على الاستيقاظ
+        if (window.audioCtx.state === 'suspended') {
+            window.audioCtx.resume();
+        }
+
+        // تشغيل صوت "صامت" لمدة جزء من الثانية لكسر حماية المتصفح للأبد
+        const osc = window.audioCtx.createOscillator();
+        const gain = window.audioCtx.createGain();
+        gain.gain.value = 0; // صوت مكتوم (0)
+        osc.connect(gain);
+        gain.connect(window.audioCtx.destination);
+        osc.start();
+        osc.stop(window.audioCtx.currentTime + 0.1);
+
+        // إخفاء الشاشة الترحيبية للأبد
+        const overlay = document.getElementById('audio-unlock-overlay');
+        overlay.style.opacity = '0';
+        setTimeout(() => { overlay.style.display = 'none'; }, 300);
+        
+        console.log("🔊 Lydsystem er nå aktivert og ulåst!");
+    }
+</script>
+
+
+
+
+
 <div class="mb-8 mb-4">
     <h2 class="text-3xl font-extrabold text-slate-800">Skutshorn Overvåking (Grindaheim)</h2>
     <p class="text-slate-500 mt-2">Sanntidsovervåking av fjellbevegelse og evakueringsstatus.</p>
@@ -35,162 +84,7 @@
  <!-- نقل بيانات بايثون إلى جافاسكريبت بأمان -->
 {{ buildings_map_data|json_script:"buildings-data" }}
 {{ volunteers_map_data|json_script:"volunteers-data" }}
-
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        var map = L.map('map').setView([61.1260, 8.5735], 15);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-        }).addTo(map);
-
-        var dangerZone = L.circle([61.1255, 8.5720], {
-            color: 'red', fillColor: '#f03', fillOpacity: 0.15, radius: 400
-        }).addTo(map);
-
-        window.appMapMarkers = {}; 
-
-        // 1. رسم المباني
-        var buildings = JSON.parse(document.getElementById('buildings-data').textContent);
-        buildings.forEach(function(b) {
-            var marker = L.circleMarker([b.lat, b.lon], {
-                color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.9, radius: 12, weight: 3
-            }).addTo(map);
-            marker.bindPopup(`<b>${b.name}</b><br>Personer: ${b.pop}`);
-            window.appMapMarkers[b.id] = marker; 
-        });
-
-        // 2. 🌟 رسم المتطوعين (Dugnad)
-        var volunteers = JSON.parse(document.getElementById('volunteers-data').textContent);
-        volunteers.forEach(function(v) {
-            // اللون الافتراضي: أصفر للانتظار، أخضر للجاهز، أحمر للمشغول
-            var vColor = v.status === 'klar' ? '#22c55e' : (v.status === 'opptatt' ? '#ef4444' : '#eab308');
-            
-            var vMarker = L.circleMarker([v.lat, v.lon], {
-                color: '#000', fillColor: vColor, fillOpacity: 1.0, radius: 8, weight: 2 // حجم أصغر قليلاً من المباني
-            }).addTo(map);
-            
-            vMarker.bindPopup(`<b>${v.name}</b><br>${v.vehicle}<br>Status: ${v.status}`);
-            window.appMapMarkers[v.id] = vMarker; 
-        });
-
-        // 3. 🌟 دالة يكلمها HTMX كل 3 ثواني لتحديث حالة المتطوعين على الخريطة
-        // 3. دالة يكلمها HTMX لتحديث حالة المتطوعين والمباني
-       // متغير عالمي لحفظ خط حاجز الطريق
-        var e16Roadblock = null;
-
-        // 🌟 الدالة المحدثة التي تستقبل حالة الجبل (alertLevel)
-        window.updateMapColors = function(liveVolunteers, liveBuildings, alertLevel) {
-            
-            // 1. تحديث ألوان المتطوعين
-            if (liveVolunteers) {
-                liveVolunteers.forEach(function(v) {
-                    if (window.appMapMarkers[v.id]) {
-                        var newColor = v.status === 'klar' ? '#22c55e' : (v.status === 'opptatt' ? '#ef4444' : '#eab308');
-                        window.appMapMarkers[v.id].setStyle({ fillColor: newColor });
-                    }
-                });
-            }
-            
-            // 2. تحديث ألوان المباني
-            if (liveBuildings) {
-                liveBuildings.forEach(function(b) {
-                    if (window.appMapMarkers[b.id]) {
-                        var bColor = b.is_evacuated ? '#22c55e' : '#ef4444';
-                        window.appMapMarkers[b.id].setStyle({ color: bColor, fillColor: bColor });
-                    }
-                });
-            }
-
-            // 3. 🌟 سحر الكارثة: قطع طريق E16 في الخريطة!
-            if (alertLevel === 'rød') {
-                if (!e16Roadblock) {
-                    // رسم خط أسود وأصفر (كشريط الشرطة) يقطع الطريق
-                    var outerLine = L.polyline([[61.1275, 8.5725],[61.1245, 8.5725]], {color: 'black', weight: 10}).addTo(map);
-                    var innerLine = L.polyline([[61.1275, 8.5725],[61.1245, 8.5725]], {color: 'yellow', dashArray: '10, 15', weight: 6}).addTo(map);
-                    
-                    e16Roadblock = L.layerGroup([outerLine, innerLine]).addTo(map);
-                    
-                    // نافذة منبثقة عند الضغط على الخط
-                    outerLine.bindPopup("<div class='text-center'><span class='text-3xl'>🚧</span><br><b class='text-red-600'>E16 KUTTET</b><br>Ingen ferdsel mulig.</div>").openPopup();
-                }
-            } else {
-                // إذا زال الخطر الأحمر، نمسح حاجز الطريق
-                if (e16Roadblock) {
-                    map.removeLayer(e16Roadblock);
-                    e16Roadblock = null;
-                }
-            }
-        };
-
-    });
+{{ risk_zones_map_data|json_script:"riskzones-data" }}
 
 
-
-    // 🧠 برمجة صافرة إنذار أوروبية حقيقية (Web Audio API)
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    let alarmInterval = null;
-    let isMuted = false;
-
-    // دالة تشغيل الصافرة
-    function startSiren() {
-        // سياسات المتصفح تمنع الصوت إذا لم يتفاعل المستخدم مع الصفحة، لذلك نحاول تشغيله
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        
-        // إذا كانت الصافرة تعمل أصلاً أو تم إسكاتها من قبل الموظف، لا تفعل شيئاً
-        if (alarmInterval || isMuted) return;
-        
-        // إظهار زر الإسكات الأحمر العملاق
-        document.getElementById('mute-alarm-btn').classList.remove('hidden');
-
-        let highTone = true;
-        // توليد نغمة (عالي-منخفض) كل نصف ثانية (كأنها سيارة شرطة أو إنذار غارة)
-        alarmInterval = setInterval(() => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'square'; // موجة مربعة لصوت حاد ومزعج يلفت الانتباه
-            osc.frequency.value = highTone ? 750 : 500; // التردد بالهيرتز
-            gain.gain.setValueAtTime(0.15, audioCtx.currentTime); // مستوى الصوت (0.15 عالي ومناسب)
-            
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.5);
-            highTone = !highTone;
-        }, 500);
-    }
-
-    // دالة إيقاف الصافرة
-    function stopSiren() {
-        if (alarmInterval) {
-            clearInterval(alarmInterval);
-            alarmInterval = null;
-        }
-    }
-
-    // دالة يضغط عليها الموظف ليقول "علم، أوقف الصوت" (Kvittering)
-    function muteSiren() {
-        stopSiren();
-        isMuted = true; // نمنع الصوت من العودة ما دام الخطر مستمراً
-        document.getElementById('mute-alarm-btn').classList.add('hidden');
-    }
-
-    // دالة عالمية سيكلمها HTMX كل 3 ثواني ليخبرها بحالة الجبل
-    window.checkSiren = function(level) {
-        if (level === 'oransje' || level === 'rød') {
-            startSiren();
-        } else {
-            // إذا عاد الجبل للأخضر أو الأصفر، نوقف الصوت ونصفر زر الإسكات للمرة القادمة
-            isMuted = false; 
-            stopSiren();
-            document.getElementById('mute-alarm-btn').classList.add('hidden');
-        }
-    };
-
-    // 💡 ملاحظة: المتصفحات تمنع الصوت التلقائي، هذه الحيلة تجعل أي ضغطة في الشاشة تفعل الصوت
-    document.body.addEventListener('click', function() {
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-    }, { once: true });
-</script>
 {% endblock %}

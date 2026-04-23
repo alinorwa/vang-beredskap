@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frakoblet - Vang Beredskap</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white h-screen flex flex-col items-center justify-center p-6 text-center">
+    
+    <div class="animate-pulse mb-6">
+        <span class="text-7xl">📡❌</span>
+    </div>
+    
+    <h1 class="text-4xl font-black text-red-500 uppercase tracking-widest mb-2">Ingen Forbindelse</h1>
+    <p class="text-lg text-slate-300 mb-10">Systemet har mistet forbindelsen til overvåkingsserveren.</p>
+    
+    <!-- تعليمات الطوارئ الثابتة في ذاكرة التطبيق -->
+    <div class="bg-slate-800 p-8 rounded-2xl border border-red-500 w-full max-w-md shadow-2xl">
+        <h2 class="text-xl font-bold text-yellow-400 mb-6 flex items-center justify-center">
+            <span class="mr-2">⚠️</span> Standard Nødprosedyre
+        </h2>
+        <ul class="text-left text-slate-300 space-y-4 font-medium">
+            <li class="flex items-start">
+                <span class="text-blue-400 mr-3">📻</span>
+                <span>Lytt umiddelbart til <b>NRK P1</b> på DAB-radio.</span>
+            </li>
+            <li class="flex items-start">
+                <span class="text-red-400 mr-3">🚨</span>
+                <span>Ved tyfon-alarm, evakuer opp i høyden.</span>
+            </li>
+            <li class="flex items-start">
+                <span class="text-green-400 mr-3">🏃‍♂️</span>
+                <span>Samlingsplass: <b>Vang Kirke</b>.</span>
+            </li>
+        </ul>
+    </div>
+    
+    <button onclick="window.location.reload()" class="mt-10 bg-blue-600 hover:bg-blue-500 px-8 py-4 rounded-full font-black text-lg shadow-[0_0_20px_rgba(37,99,235,0.5)] transition-all">
+        🔄 Prøv å koble til på nytt
+    </button>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<div id="nabo-toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-blue-900 border-l-4 border-blue-400 text-white p-5 rounded-lg shadow-2xl z-50 animate-pulse flex items-center">
+    <span class="text-4xl mr-4">🤖</span>
+    <div>
+        <h4 class="font-black text-lg text-blue-300">AI Digital Nabo Utløst!</h4>
+        <p class="mt-1">Oppdrag sendt til <b>{{ hero_name }}</b> for å redde <b>{{ danger_building_name }}</b>.</p>
+    </div>
+    <script>setTimeout(() => document.getElementById('nabo-toast').remove(), 10000);</script>
+</div>

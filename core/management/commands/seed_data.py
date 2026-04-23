@@ -18,7 +18,7 @@ class Command(BaseCommand):
         # 2. بيانات المباني الحقيقية في Grindaheim
         buildings_data =[
             {
-                "name": "Grindaheim Skule",
+                "name": "Grindaheim ",
                 "lon": 8.5735,
                 "lat": 61.1265,
                 "pop": 87,

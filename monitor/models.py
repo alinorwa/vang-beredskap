@@ -13,12 +13,7 @@ class MountainStatus(models.Model):
     
     movement_speed_cm = models.FloatField(verbose_name="Bevegelseshastighet (cm/døgn)")
     alert_level = models.CharField(max_length=20, choices=LEVEL_CHOICES, default='grønn', verbose_name="Varslingsnivå")
-    # --- الحقل الجديد (الطيار الآلي) ---
-    auto_simulation_active = models.BooleanField(
-        default=False, 
-        verbose_name="🤖 Aktiver NVE API (Autosimulering)",
-        help_text="Slå på for å la systemet hente live-data automatisk"
-    )
+   
 
      # 🌟 حقل جديد لتسجيل آخر مستوى تم إرسال رسائل المتطوعين فيه
     last_sms_sent_level = models.CharField(max_length=20, default='grønn', blank=True)
@@ -38,6 +33,7 @@ class WeatherStatus(models.Model):
     
     # عامل التأخير (مثلاً 1.0 = طبيعي، 1.5 = تأخير 50% بسبب الثلوج)
     delay_factor = models.FloatField(verbose_name="Forsinkelsesfaktor", default=1.0)
+  
     
     last_updated = models.DateTimeField(auto_now=True, verbose_name="Sist oppdatert")
 
